@@ -1,0 +1,17 @@
+/* Estilos globais da aplicação.
+   - Tailwind v4 é carregado via src/tailwind.css (+ plugin tailwindcss-primeui),
+     configuração CSS-first: não existe mais tailwind.config.js.
+   - O tema do PrimeNG (preset Aura) é aplicado via providePrimeNG em
+     app.config.ts, com cssLayer ordenando as camadas (theme, base, primeng)
+     para que as utilities do Tailwind possam sobrescrever os componentes
+     sem conflito de especificidade — dispensando prefixo nas classes. */
+
+/* Ícones do PrimeNG */
+@use 'primeicons/primeicons.css';
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
