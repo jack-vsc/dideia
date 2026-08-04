@@ -1,0 +1,14 @@
+<div class="min-h-screen surface-ground">
+  <p-toolbar styleClass="rounded-none border-x-0 border-t-0">
+    <ng-template #start>
+      <a routerLink="/ideias" class="flex items-center gap-2 text-color no-underline">
+        <i class="pi pi-lightbulb text-xl"></i>
+        <span class="text-xl font-semibold">D+Ideias</span>
+      </a>
+    </ng-template>
+  </p-toolbar>
+
+  <main class="mx-auto max-w-5xl px-4 py-6 md:px-6">
+    <router-outlet />
+  </main>
+</div>
