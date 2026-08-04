@@ -1,0 +1,816 @@
+# Fragmento OpenAPI consumido pelo swagger-jsdoc (apis).
+# info/servers ficam em src/config/swagger.ts — aqui só tags, paths e components.
+tags:
+  - name: Usuários
+    description: Cadastro de REs (usuários) usados nos campos de ideia, observação e classificação
+  - name: Ideias
+    description: Cadastro e consulta de ideias
+  - name: Observações
+    description: Observações de avaliação vinculadas a uma ideia
+  - name: Classificação
+    description: Classificação final da ideia (Cancelada ou Implantada)
+
+paths:
+  /api/usuarios:
+    get:
+      tags: [Usuários]
+      summary: Lista todos os usuários (RE + nome)
+      description: |
+        Retorna os usuários ordenados por RE, com `re`, `nome` e `created_at`.
+        Útil para popular dropdowns no frontend
+        (`re_autor`, `re_responsavel_avaliacao`, `re_responsavel_classificacao`).
+      operationId: listarUsuarios
+      responses:
+        '200':
+          description: Lista de usuários
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Usuario'
+              example:
+                - re: RE000123
+                  nome: Maria Silva
+                  created_at: '2026-08-04T10:00:00.000Z'
+                - re: RE000456
+                  nome: João Souza
+                  created_at: '2026-08-04T11:00:00.000Z'
+    post:
+      tags: [Usuários]
+      summary: Cadastra um novo usuário (RE + nome)
+      description: |
+        O RE deve seguir o formato `RE` + exatamente 6 dígitos (ex: `RE000123`).
+        O `nome` é obrigatório e deve ter no mínimo 3 caracteres.
+        Duplicidade de RE retorna **409**. Nome inválido/ausente retorna **400** (`ValidationError`).
+      operationId: criarUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovoUsuarioPayload'
+            example:
+              re: RE000123
+              nome: Maria Silva
+      responses:
+        '201':
+          description: Usuário cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+              example:
+                re: RE000123
+                nome: Maria Silva
+                created_at: '2026-08-04T10:00:00.000Z'
+        '400':
+          description: RE ou nome inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                reInvalido:
+                  summary: Formato de RE inválido
+                  value:
+                    error: RECodigoInvalidoError
+                    message: >-
+                      RE inválido: "INVALID". Esperado o formato RE seguido de 6 dígitos
+                      (ex: RE000123)
+                nomeInvalido:
+                  summary: Nome ausente ou com menos de 3 caracteres
+                  value:
+                    error: ValidationError
+                    message: nome deve ter no mínimo 3 caracteres
+        '409':
+          description: RE já cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: REJaExisteError
+                message: RE RE000123 já está cadastrado
+
+  /api/ideias:
+    get:
+      tags: [Ideias]
+      summary: Lista todas as ideias
+      description: Retorna um resumo de cada ideia com status derivado.
+      operationId: listarIdeias
+      responses:
+        '200':
+          description: Lista de ideias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IdeiaResumo'
+              example:
+                - id: 1
+                  re_autor: RE000123
+                  data_registro: '2026-08-04'
+                  status: Em avaliação
+                - id: 2
+                  re_autor: RE000456
+                  data_registro: '2026-08-01'
+                  status: Implantada
+    post:
+      tags: [Ideias]
+      summary: Cria uma nova ideia
+      description: |
+        `re_autor` deve ser um RE **já cadastrado** em `POST /api/usuarios`.
+
+        - **400** se o body for inválido (campos obrigatórios ausentes)
+        - **404** (`REInexistenteError`) se o RE não existir em `usuarios`
+      operationId: criarIdeia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaIdeiaPayload'
+            example:
+              re_autor: RE000123
+              o_que_pode_ser_melhorado: Processo de abertura de chamados
+              como_e_feito_hoje: Planilha compartilhada por e-mail
+              como_pode_ser_melhorado: Portal web com fila automática
+              qual_beneficio: Redução do tempo médio de atendimento
+              data_registro: '2026-08-04'
+      responses:
+        '201':
+          description: Ideia criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ideia'
+              example:
+                id: 1
+                re_autor: RE000123
+                o_que_pode_ser_melhorado: Processo de abertura de chamados
+                como_e_feito_hoje: Planilha compartilhada por e-mail
+                como_pode_ser_melhorado: Portal web com fila automática
+                qual_beneficio: Redução do tempo médio de atendimento
+                data_registro: '2026-08-04'
+                data_classificacao: null
+                resultado_classificacao: null
+                parecer: null
+                re_responsavel_classificacao: null
+                created_at: '2026-08-04T10:00:00.000Z'
+                updated_at: '2026-08-04T10:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/REInexistente'
+
+  /api/ideias/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdeiaId'
+    get:
+      tags: [Ideias]
+      summary: Busca o detalhe de uma ideia
+      description: Retorna a ideia completa, incluindo suas observações.
+      operationId: buscarIdeia
+      responses:
+        '200':
+          description: Ideia encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdeiaDetalhada'
+              example:
+                id: 1
+                re_autor: RE000123
+                re_autor_nome: Maria Silva
+                o_que_pode_ser_melhorado: Processo de abertura de chamados
+                como_e_feito_hoje: Planilha compartilhada por e-mail
+                como_pode_ser_melhorado: Portal web com fila automática
+                qual_beneficio: Redução do tempo médio de atendimento
+                data_registro: '2026-08-04'
+                data_classificacao: null
+                resultado_classificacao: null
+                parecer: null
+                re_responsavel_classificacao: null
+                re_responsavel_classificacao_nome: null
+                created_at: '2026-08-04T10:00:00.000Z'
+                updated_at: '2026-08-04T10:00:00.000Z'
+                observacoes:
+                  - id: 1
+                    ideia_id: 1
+                    data_observacao: '2026-08-04T11:00:00.000Z'
+                    observacao: Precisa alinhar com a área de TI
+                    re_responsavel_avaliacao: RE000456
+                    re_responsavel_avaliacao_nome: João Souza
+                    created_at: '2026-08-04T11:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Ideias]
+      summary: Atualiza campos editáveis de uma ideia
+      description: |
+        Permite alterar apenas `o_que_pode_ser_melhorado`, `como_e_feito_hoje`,
+        `como_pode_ser_melhorado` e `qual_beneficio`. Bloqueado com 409 se a ideia
+        já estiver classificada.
+      operationId: atualizarIdeia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarIdeiaPayload'
+            example:
+              o_que_pode_ser_melhorado: Processo de abertura e acompanhamento de chamados
+              qual_beneficio: Menos retrabalho e maior rastreabilidade
+      responses:
+        '200':
+          description: Ideia atualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ideia'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/ideias/{id}/observacoes:
+    parameters:
+      - $ref: '#/components/parameters/IdeiaId'
+    get:
+      tags: [Observações]
+      summary: Lista observações de uma ideia
+      operationId: listarObservacoes
+      responses:
+        '200':
+          description: Lista de observações
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Observacao'
+              example:
+                - id: 1
+                  ideia_id: 1
+                  data_observacao: '2026-08-04T11:00:00.000Z'
+                  observacao: Precisa alinhar com a área de TI
+                  re_responsavel_avaliacao: RE000456
+                  created_at: '2026-08-04T11:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Observações]
+      summary: Registra uma observação em uma ideia
+      description: |
+        `re_responsavel_avaliacao` deve ser um RE **já cadastrado** em `POST /api/usuarios`.
+        A `data_observacao` **não** é aceita no body — o servidor grava data e hora atuais
+        (TIMESTAMPTZ) no momento do registro.
+
+        - **400** se o body for inválido
+        - **404** se a ideia não existir **ou** se o RE não estiver em `usuarios` (`REInexistenteError`)
+        - **409** se a ideia já estiver classificada
+      operationId: registrarObservacao
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaObservacaoPayload'
+            example:
+              observacao: Precisa alinhar com a área de TI
+              re_responsavel_avaliacao: RE000456
+      responses:
+        '201':
+          description: Observação criada (`data_observacao` gerada pelo servidor)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Observacao'
+              example:
+                id: 1
+                ideia_id: 1
+                data_observacao: '2026-08-04T11:00:00.000Z'
+                observacao: Precisa alinhar com a área de TI
+                re_responsavel_avaliacao: RE000456
+                created_at: '2026-08-04T11:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Ideia ou RE não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ideiaNaoEncontrada:
+                  summary: Ideia inexistente
+                  value:
+                    error: IdeiaNaoEncontradaError
+                    message: Ideia 999 não encontrada
+                reInexistente:
+                  summary: RE não cadastrado
+                  value:
+                    error: REInexistenteError
+                    message: >-
+                      RE RE555555 não encontrado. Cadastre o usuário antes de
+                      utilizá-lo.
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/ideias/{id}/classificacao:
+    parameters:
+      - $ref: '#/components/parameters/IdeiaId'
+    get:
+      tags: [Classificação]
+      summary: Consulta a classificação de uma ideia
+      description: Retorna 404 se a ideia não existir ou ainda não tiver sido classificada.
+      operationId: buscarClassificacao
+      responses:
+        '200':
+          description: Classificação encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassificacaoIdeia'
+              example:
+                data_classificacao: '2026-08-05T09:30:00.000Z'
+                resultado_classificacao: Implantada
+                parecer: Ideia viável e alinhada à estratégia
+                re_responsavel_classificacao: RE000999
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Ideia não encontrada ou ainda sem classificação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ideiaNaoEncontrada:
+                  summary: Ideia inexistente
+                  value:
+                    error: IdeiaNaoEncontradaError
+                    message: Ideia 999 não encontrada
+                classificacaoAusente:
+                  summary: Ideia ainda não classificada
+                  value:
+                    error: ClassificacaoNaoEncontradaError
+                    message: Ideia 1 ainda não foi classificada
+    post:
+      tags: [Classificação]
+      summary: Classifica uma ideia
+      description: |
+        Define o resultado final (`Cancelada` ou `Implantada`). A operação é
+        irreversível — tentativas posteriores retornam **409**.
+
+        `re_responsavel_classificacao` deve ser um RE **já cadastrado** em
+        `POST /api/usuarios`. A `data_classificacao` **não** é aceita no body —
+        o servidor grava data e hora atuais (TIMESTAMPTZ) no momento da classificação.
+
+        - **400** se o body for inválido
+        - **404** se a ideia não existir **ou** se o RE não estiver em `usuarios`
+          (`REInexistenteError`)
+        - **409** se a ideia já estiver classificada
+      operationId: classificarIdeia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassificarIdeiaPayload'
+            example:
+              resultado_classificacao: Implantada
+              parecer: Ideia viável e alinhada à estratégia
+              re_responsavel_classificacao: RE000999
+      responses:
+        '201':
+          description: Ideia classificada (`data_classificacao` gerada pelo servidor)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ideia'
+              example:
+                id: 1
+                re_autor: RE000123
+                o_que_pode_ser_melhorado: Processo de abertura de chamados
+                como_e_feito_hoje: Planilha compartilhada por e-mail
+                como_pode_ser_melhorado: Portal web com fila automática
+                qual_beneficio: Redução do tempo médio de atendimento
+                data_registro: '2026-08-04'
+                data_classificacao: '2026-08-05T09:30:00.000Z'
+                resultado_classificacao: Implantada
+                parecer: Ideia viável e alinhada à estratégia
+                re_responsavel_classificacao: RE000999
+                created_at: '2026-08-04T10:00:00.000Z'
+                updated_at: '2026-08-05T09:30:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Ideia ou RE não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ideiaNaoEncontrada:
+                  summary: Ideia inexistente
+                  value:
+                    error: IdeiaNaoEncontradaError
+                    message: Ideia 999 não encontrada
+                reInexistente:
+                  summary: RE não cadastrado
+                  value:
+                    error: REInexistenteError
+                    message: >-
+                      RE RE555555 não encontrado. Cadastre o usuário antes de
+                      utilizá-lo.
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+  parameters:
+    IdeiaId:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico sequencial da ideia
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+
+  schemas:
+    CodigoRE:
+      type: string
+      pattern: '^RE\d{6}$'
+      description: Identificador do usuário no formato RE + 6 dígitos
+      example: RE000123
+
+    Usuario:
+      type: object
+      required: [re, nome, created_at]
+      properties:
+        re:
+          $ref: '#/components/schemas/CodigoRE'
+        nome:
+          type: string
+          minLength: 3
+          description: Nome do colaborador (obrigatório no cadastro; mínimo 3 caracteres)
+          example: Maria Silva
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-08-04T10:00:00.000Z'
+
+    NovoUsuarioPayload:
+      type: object
+      required: [re, nome]
+      description: Body do POST /api/usuarios
+      properties:
+        re:
+          $ref: '#/components/schemas/CodigoRE'
+        nome:
+          type: string
+          minLength: 3
+          description: Nome do colaborador
+          example: Maria Silva
+
+    ResultadoClassificacao:
+      type: string
+      enum: [Cancelada, Implantada]
+
+    StatusIdeia:
+      type: string
+      enum: [Em avaliação, Cancelada, Implantada]
+      description: Status derivado — "Em avaliação" quando ainda sem classificação
+
+    IdeiaResumo:
+      type: object
+      required: [id, re_autor, data_registro, status]
+      properties:
+        id:
+          type: integer
+          example: 1
+        re_autor:
+          $ref: '#/components/schemas/CodigoRE'
+        data_registro:
+          type: string
+          format: date
+          example: '2026-08-04'
+        status:
+          $ref: '#/components/schemas/StatusIdeia'
+
+    Ideia:
+      type: object
+      required:
+        - id
+        - re_autor
+        - o_que_pode_ser_melhorado
+        - como_e_feito_hoje
+        - como_pode_ser_melhorado
+        - qual_beneficio
+        - data_registro
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        re_autor:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          description: Deve existir em `usuarios`
+        o_que_pode_ser_melhorado:
+          type: string
+        como_e_feito_hoje:
+          type: string
+        como_pode_ser_melhorado:
+          type: string
+        qual_beneficio:
+          type: string
+        data_registro:
+          type: string
+          format: date
+        data_classificacao:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Data e hora da classificação (TIMESTAMPTZ), geradas automaticamente pelo
+            servidor. Não faz parte do payload de POST /classificacao; null enquanto
+            a ideia não foi classificada.
+          example: '2026-08-05T09:30:00.000Z'
+        resultado_classificacao:
+          allOf:
+            - $ref: '#/components/schemas/ResultadoClassificacao'
+          nullable: true
+        parecer:
+          type: string
+          nullable: true
+        re_responsavel_classificacao:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          nullable: true
+          description: Deve existir em `usuarios` quando preenchido
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    IdeiaDetalhada:
+      allOf:
+        - $ref: '#/components/schemas/Ideia'
+        - type: object
+          required: [re_autor_nome, observacoes]
+          properties:
+            re_autor_nome:
+              type: string
+              description: Nome do colaborador em `usuarios` correspondente a `re_autor`
+              example: Ana Souza
+            re_responsavel_classificacao_nome:
+              type: string
+              nullable: true
+              description: Nome do responsável pela classificação; null se ainda não classificada
+              example: Carlos Lima
+            observacoes:
+              type: array
+              items:
+                $ref: '#/components/schemas/ObservacaoDetalhada'
+
+    Observacao:
+      type: object
+      required:
+        - id
+        - ideia_id
+        - data_observacao
+        - observacao
+        - re_responsavel_avaliacao
+        - created_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        ideia_id:
+          type: integer
+          example: 1
+        data_observacao:
+          type: string
+          format: date-time
+          description: >
+            Data e hora do registro da observação (TIMESTAMPTZ), geradas automaticamente
+            pelo servidor. Não faz parte do payload de POST /observacoes.
+          example: '2026-08-04T10:30:00.000Z'
+        observacao:
+          type: string
+          example: Precisa alinhar com a área de TI
+        re_responsavel_avaliacao:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          description: Deve existir em `usuarios`
+        created_at:
+          type: string
+          format: date-time
+
+    ObservacaoDetalhada:
+      allOf:
+        - $ref: '#/components/schemas/Observacao'
+        - type: object
+          required: [re_responsavel_avaliacao_nome]
+          properties:
+            re_responsavel_avaliacao_nome:
+              type: string
+              description: Nome do avaliador em `usuarios`
+              example: Bruno Costa
+
+    ClassificacaoIdeia:
+      type: object
+      required: [resultado_classificacao]
+      properties:
+        data_classificacao:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Data e hora da classificação (TIMESTAMPTZ), geradas automaticamente pelo
+            servidor. Não faz parte do payload de POST /classificacao; null enquanto
+            a ideia não foi classificada.
+          example: '2026-08-05T09:30:00.000Z'
+        resultado_classificacao:
+          $ref: '#/components/schemas/ResultadoClassificacao'
+        parecer:
+          type: string
+          nullable: true
+        re_responsavel_classificacao:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          nullable: true
+
+    NovaIdeiaPayload:
+      type: object
+      required:
+        - re_autor
+        - o_que_pode_ser_melhorado
+        - como_e_feito_hoje
+        - como_pode_ser_melhorado
+        - qual_beneficio
+      properties:
+        re_autor:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          description: RE previamente cadastrado via POST /api/usuarios
+        o_que_pode_ser_melhorado:
+          type: string
+          minLength: 1
+        como_e_feito_hoje:
+          type: string
+          minLength: 1
+        como_pode_ser_melhorado:
+          type: string
+          minLength: 1
+        qual_beneficio:
+          type: string
+          minLength: 1
+        data_registro:
+          type: string
+          format: date
+          description: Opcional; se omitido, o servidor usa a data atual
+
+    AtualizarIdeiaPayload:
+      type: object
+      description: Informe ao menos um dos campos editáveis
+      properties:
+        o_que_pode_ser_melhorado:
+          type: string
+          minLength: 1
+        como_e_feito_hoje:
+          type: string
+          minLength: 1
+        como_pode_ser_melhorado:
+          type: string
+          minLength: 1
+        qual_beneficio:
+          type: string
+          minLength: 1
+      minProperties: 1
+
+    NovaObservacaoPayload:
+      type: object
+      required: [observacao, re_responsavel_avaliacao]
+      description: >
+        Body do POST /api/ideias/{id}/observacoes. Não inclui `data_observacao` —
+        o servidor define data e hora (TIMESTAMPTZ) no momento da criação.
+      properties:
+        observacao:
+          type: string
+          minLength: 1
+          example: Precisa alinhar com a área de TI
+        re_responsavel_avaliacao:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          description: RE previamente cadastrado via POST /api/usuarios
+
+    ClassificarIdeiaPayload:
+      type: object
+      required: [resultado_classificacao, parecer, re_responsavel_classificacao]
+      description: >
+        Body do POST /api/ideias/{id}/classificacao. Não inclui `data_classificacao` —
+        o servidor define data e hora (TIMESTAMPTZ) no momento da classificação.
+      properties:
+        resultado_classificacao:
+          $ref: '#/components/schemas/ResultadoClassificacao'
+        parecer:
+          type: string
+          minLength: 1
+          example: Ideia viável e alinhada à estratégia
+        re_responsavel_classificacao:
+          allOf:
+            - $ref: '#/components/schemas/CodigoRE'
+          description: RE previamente cadastrado via POST /api/usuarios
+
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Nome da classe de erro
+          example: IdeiaNaoEncontradaError
+        message:
+          type: string
+          example: Ideia 999 não encontrada
+        issues:
+          description: Detalhes de validação (Zod), quando aplicável
+          type: array
+          items:
+            type: object
+
+  responses:
+    BadRequest:
+      description: Dados inválidos ou id malformado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validacao:
+              summary: Validação Zod
+              value:
+                error: ValidationError
+                message: Dados inválidos
+                issues:
+                  - path: [re_autor]
+                    message: campo obrigatório
+            reInvalido:
+              summary: Formato de RE inválido (cadastro de usuário)
+              value:
+                error: RECodigoInvalidoError
+                message: >-
+                  RE inválido: "INVALID". Esperado o formato RE seguido de 6
+                  dígitos (ex: RE000123)
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: IdeiaNaoEncontradaError
+            message: Ideia 999 não encontrada
+    REInexistente:
+      description: RE informado não cadastrado em usuarios
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: REInexistenteError
+            message: >-
+              RE RE555555 não encontrado. Cadastre o usuário antes de
+              utilizá-lo.
+    Conflict:
+      description: Conflito de regra de negócio (ideia classificada ou RE duplicado)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ideiaClassificada:
+              summary: Ideia já classificada
+              value:
+                error: IdeiaJaClassificadaError
+                message: Ideia 1 já foi classificada e não pode mais ser alterada
+            reDuplicado:
+              summary: RE já cadastrado
+              value:
+                error: REJaExisteError
+                message: RE RE000123 já está cadastrado
