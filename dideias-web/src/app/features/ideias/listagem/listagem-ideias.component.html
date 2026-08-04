@@ -1,0 +1,60 @@
+<div class="flex flex-col gap-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="m-0 text-xl font-semibold">Ideias de melhoria</h1>
+    <p-button label="Nova Ideia" icon="pi pi-plus" (onClick)="novaIdeia()" />
+  </div>
+
+  @if ((loading$ | async) && !(ideias$ | async)?.length) {
+    <div class="flex justify-center py-16">
+      <p-progressSpinner strokeWidth="4" ariaLabel="Carregando ideias" />
+    </div>
+  } @else {
+    <p-table
+      [value]="(ideias$ | async) ?? []"
+      [loading]="(loading$ | async) ?? false"
+      [rowHover]="true"
+      dataKey="id"
+      styleClass="text-sm"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Ideia</th>
+          <th>Autor (RE)</th>
+          <th>Data de registro</th>
+          <th>Status</th>
+          <th class="w-24 text-center">Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-ideia>
+        <tr>
+          <td>Ideia {{ ideia.id }}</td>
+          <td>{{ ideia.re_autor }}</td>
+          <td>{{ ideia.data_registro | date: 'dd/MM/yyyy' }}</td>
+          <td>
+            <p-tag [value]="ideia.status" [severity]="severidadeDoStatus(ideia.status)" />
+          </td>
+          <td class="text-center">
+            <p-button
+              type="button"
+              icon="pi pi-eye"
+              [rounded]="true"
+              [text]="true"
+              severity="secondary"
+              pTooltip="Detalhar"
+              tooltipPosition="top"
+              ariaLabel="Detalhar"
+              (onClick)="abrirIdeia(ideia.id)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5" class="py-8 text-center text-muted-color">
+            Nenhuma ideia registrada ainda.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</div>
