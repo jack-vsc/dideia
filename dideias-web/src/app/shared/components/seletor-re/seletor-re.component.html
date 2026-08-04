@@ -1,0 +1,29 @@
+<div class="flex items-start gap-2">
+  <p-select
+    class="min-w-0 flex-1"
+    [inputId]="inputId()"
+    [options]="(opcoes$ | async) ?? []"
+    optionLabel="label"
+    optionValue="re"
+    [ngModel]="value"
+    [ngModelOptions]="{ standalone: true }"
+    (ngModelChange)="onSelect($event)"
+    (onBlur)="onBlur()"
+    [disabled]="disabled"
+    placeholder="Selecione o RE"
+    appendTo="body"
+    styleClass="w-full"
+  />
+  <p-button
+    type="button"
+    icon="pi pi-plus"
+    [rounded]="true"
+    [outlined]="true"
+    severity="secondary"
+    [disabled]="disabled"
+    (onClick)="abrirCriacao()"
+    ariaLabel="Cadastrar novo RE"
+  />
+</div>
+
+<app-novo-usuario-modal [(visible)]="criacaoVisible" (usuarioCriado)="onUsuarioCriado($event)" />
