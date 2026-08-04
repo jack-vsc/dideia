@@ -1,0 +1,92 @@
+<div class="mx-auto max-w-3xl">
+  @if ((loading$ | async) && !(ideia$ | async)) {
+    <div class="flex justify-center py-16">
+      <p-progressSpinner strokeWidth="4" ariaLabel="Carregando ideia" />
+    </div>
+  } @else {
+    <p-card>
+      <ng-template #title>Editar Ideia {{ (ideia$ | async)?.id }}</ng-template>
+
+      @if (ideia$ | async; as ideia) {
+        <div class="mb-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <p class="mb-1 text-sm font-medium text-muted-color">Autor (RE)</p>
+            <p class="m-0">{{ ideia.re_autor }}</p>
+          </div>
+          <div>
+            <p class="mb-1 text-sm font-medium text-muted-color">Data de registro</p>
+            <p class="m-0">{{ ideia.data_registro | date: 'dd/MM/yyyy' }}</p>
+          </div>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submeter()" class="flex flex-col gap-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="o_que" class="text-sm font-medium">O que pode ser melhorado</label>
+          <textarea
+            pTextarea
+            id="o_que"
+            rows="3"
+            formControlName="o_que_pode_ser_melhorado"
+            [invalid]="campoInvalido('o_que_pode_ser_melhorado')"
+          ></textarea>
+          @if (campoInvalido('o_que_pode_ser_melhorado')) {
+            <small class="text-red-500">Campo obrigatório.</small>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="como_hoje" class="text-sm font-medium">Como é feito hoje</label>
+          <textarea
+            pTextarea
+            id="como_hoje"
+            rows="3"
+            formControlName="como_e_feito_hoje"
+            [invalid]="campoInvalido('como_e_feito_hoje')"
+          ></textarea>
+          @if (campoInvalido('como_e_feito_hoje')) {
+            <small class="text-red-500">Campo obrigatório.</small>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="como_melhorar" class="text-sm font-medium">Como pode ser melhorado</label>
+          <textarea
+            pTextarea
+            id="como_melhorar"
+            rows="3"
+            formControlName="como_pode_ser_melhorado"
+            [invalid]="campoInvalido('como_pode_ser_melhorado')"
+          ></textarea>
+          @if (campoInvalido('como_pode_ser_melhorado')) {
+            <small class="text-red-500">Campo obrigatório.</small>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="beneficio" class="text-sm font-medium">Qual benefício</label>
+          <textarea
+            pTextarea
+            id="beneficio"
+            rows="3"
+            formControlName="qual_beneficio"
+            [invalid]="campoInvalido('qual_beneficio')"
+          ></textarea>
+          @if (campoInvalido('qual_beneficio')) {
+            <small class="text-red-500">Campo obrigatório.</small>
+          }
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="cancelar()" />
+          <p-button
+            label="Salvar alterações"
+            icon="pi pi-check"
+            type="submit"
+            [loading]="(loading$ | async) ?? false"
+          />
+        </div>
+      </form>
+    </p-card>
+  }
+</div>
