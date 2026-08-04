@@ -1,0 +1,57 @@
+<p-dialog
+  header="Cadastrar usuário"
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '24rem', maxWidth: '95vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submeter()" class="flex flex-col gap-4 pt-1">
+    <div class="flex flex-col gap-1.5">
+      <label for="novo_re" class="text-sm font-medium">RE</label>
+      <input
+        pInputText
+        id="novo_re"
+        formControlName="re"
+        [mask]="RE_MASK"
+        [prefix]="RE_PREFIX"
+        [dropSpecialCharacters]="false"
+        [instantPrefix]="true"
+        [invalid]="campoInvalido('re') || !!erroDuplicado"
+        class="w-full"
+        autocomplete="off"
+      />
+      @if (campoInvalido('re')) {
+        <small class="text-red-500">{{ mensagemValidacaoRe() }}</small>
+      }
+      @if (erroDuplicado) {
+        <small class="text-red-500">{{ erroDuplicado }}</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="novo_nome" class="text-sm font-medium">Nome</label>
+      <input
+        pInputText
+        id="novo_nome"
+        formControlName="nome"
+        [invalid]="campoInvalido('nome')"
+        class="w-full"
+        autocomplete="name"
+      />
+      @if (campoInvalido('nome')) {
+        <small class="text-red-500">{{ mensagemValidacaoNome() }}</small>
+      }
+    </div>
+
+    <div class="flex justify-end gap-2 pt-1">
+      <p-button label="Cancelar" severity="secondary" [text]="true" type="button" (onClick)="fechar()" />
+      <p-button
+        label="Cadastrar"
+        icon="pi pi-check"
+        type="submit"
+        [loading]="(loading$ | async) ?? false"
+      />
+    </div>
+  </form>
+</p-dialog>
