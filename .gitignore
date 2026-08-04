@@ -1,0 +1,27 @@
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.cursor/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies / build
+node_modules/
+dist/
+build/
+coverage/
+.angular/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Guia de commits (não faz parte do entregável)
+historico-commits.md
